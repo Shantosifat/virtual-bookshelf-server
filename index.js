@@ -22,12 +22,15 @@ async function run() {
     const database = client.db("virtual-bookshelf");
     const booksCollection = database.collection("books");
     const usersCollection = database.collection("user");
+    
 
     app.get("/books", async (req, res) => {
       const result = await booksCollection.find().toArray();
       console.log(result);
       res.send(result);
     });
+
+  
 
     // save the boodata in db/ add book
     app.post("/add-book", async (req, res) => {
@@ -46,7 +49,7 @@ async function run() {
       res.send(result);
     });
     // update book
-     app.put("/update/:id", async (req, res) => {
+    app.put("/update/:id", async (req, res) => {
       const id = req.params.id;
       const filter = { _id: new ObjectId(id) };
       const options = { upsert: true };
@@ -68,6 +71,26 @@ async function run() {
       const result = await booksCollection.deleteOne(query);
       res.send(result);
     });
+
+    // user collection
+    app.get('/users', async(req, res)=>{
+      const result = await usersCollection.find().toArray();
+      res.send(result)
+    })
+
+    // save the user data
+     app.post("/users", async (req, res) => {
+      const userProfile = req.body;
+      console.log("New User:", userProfile);
+      const result = await usersCollection.insertOne(userProfile);
+      res.send(result);
+    });
+
+    //  app.post("/users", async (req, res) => {
+    //   const userData = req.body;
+    //   const result = await usersCollection.insertOne(userData);
+    //   res.send(result);
+    // });
     // Send a ping to confirm a successful connection
 
     await client.db("admin").command({ ping: 1 });
