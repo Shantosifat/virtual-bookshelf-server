@@ -1,8 +1,7 @@
 const express = require("express");
 const cors = require("cors");
 require("dotenv").config();
-const { MongoClient, ServerApiVersion } = require('mongodb');
-
+const { MongoClient, ServerApiVersion, ObjectId } = require("mongodb");
 
 const app = express();
 const port = process.env.PORT || 3000;
@@ -16,32 +15,65 @@ const client = new MongoClient(process.env.MONGODB_URI, {
     version: ServerApiVersion.v1,
     strict: true,
     deprecationErrors: true,
-  }
+  },
 });
 async function run() {
   try {
+    const database = client.db("virtual-bookshelf");
+    const booksCollection = database.collection("books");
+    const usersCollection = database.collection("user");
 
-    const database = client.db('virtual-bookshelf');
-    const booksCollection = database.collection('books');
-    const usersCollection = database.collection('user');
+    app.get("/books", async (req, res) => {
+      const result = await booksCollection.find().toArray();
+      console.log(result);
+      res.send(result);
+    });
 
-    app.get('/books', async(req, res)=>{
-        const result = await booksCollection.find().toArray();
-        console.log(result);
-        res.send(result)
-    })
+    // save the boodata in db/ add book
+    app.post("/add-book", async (req, res) => {
+      const bookData = req.body;
+      const result = await booksCollection.insertOne(bookData);
+      console.log(bookData);
+      res.status(201).send(result);
+    });
 
-    // save the boodata in db
-    app.post('/add-book', async(req, res)=>{
-        const bookData = req.body;
-        const result = await booksCollection.insertOne(bookData)
-        console.log(bookData);
-        res.status(201).send({...result, message : "thnaks vai, paisi"})
-    })
+    // get a single bookd by id
+    app.get("/book/:id", async (req, res) => {
+      const id = req.params.id;
+      const filter = { _id: new ObjectId(id) };
+      const result = await booksCollection.findOne(filter);
+      console.log(result);
+      res.send(result);
+    });
+    // update book
+     app.put("/update/:id", async (req, res) => {
+      const id = req.params.id;
+      const filter = { _id: new ObjectId(id) };
+      const options = { upsert: true };
+      const updatedData = req.body;
+      const updatedDoc = {
+        $set: updatedData,
+      };
+      const result = await booksCollection.updateOne(
+        filter,
+        updatedDoc,
+        options
+      );
+      res.send(result);
+    });
+    // DELETE Book
+    app.delete("/delete/:id", async (req, res) => {
+      const id = req.params.id;
+      const query = { _id: new ObjectId(id) };
+      const result = await booksCollection.deleteOne(query);
+      res.send(result);
+    });
     // Send a ping to confirm a successful connection
 
     await client.db("admin").command({ ping: 1 });
-    console.log("Pinged your deployment. You successfully connected to MongoDB!");
+    console.log(
+      "Pinged your deployment. You successfully connected to MongoDB!"
+    );
   } finally {
     // Ensures that the client will close when you finish/error
     // await client.close();
