@@ -23,7 +23,7 @@ async function run() {
     const booksCollection = database.collection("books");
     const usersCollection = database.collection("user");
 
-    // GET all tasks (optional email filter)
+    // GET all tasks ( email filter)
     app.get("/books", async (req, res) => {
       const email = req.query.email;
       const query = email ? { email } : {};
@@ -71,6 +71,40 @@ async function run() {
       res.send(result);
     });
 
+    // hnadle upvote(if its an array)
+    app.patch("/upvote/:bookId", async (req, res) => {
+      const id = req.params.bookId;
+      const email = req.body.email;
+      const filter = { _id: new ObjectId(id) };
+      const bookData = await booksCollection.findOne(filter);
+      // check if the user has already liked the book or not
+      // const alreadyVoted = bookData?.upvoted.includes(email);
+      const alreadyVoted = bookData.upvoted.includes(email)
+      console.log("ekdm shurute haal >", alreadyVoted);
+      const updateDoc = alreadyVoted
+        ? {
+            $pull: {
+              // dislike book(pop email from upvote array)
+              upvoted: email,
+            },
+          }
+        : {
+            $addToSet: {
+              // like book(push email in upvote array)
+              upvoted: email,
+            },
+          };
+      await booksCollection.updateOne(filter, updateDoc);
+      console.log("ekdm seshe haal >", !alreadyVoted);
+
+      res.send({
+        message: alreadyVoted ? "dislike success" : "like success",
+        liked: !alreadyVoted,
+      });
+    });
+
+   
+
     // user collection
     app.get("/users", async (req, res) => {
       const result = await usersCollection.find().toArray();
@@ -92,7 +126,6 @@ async function run() {
       "Pinged your deployment. You successfully connected to MongoDB!"
     );
   } finally {
-    
   }
 }
 run().catch(console.dir);
