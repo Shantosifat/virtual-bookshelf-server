@@ -79,7 +79,7 @@ async function run() {
       const bookData = await booksCollection.findOne(filter);
       // check if the user has already liked the book or not
       // const alreadyVoted = bookData?.upvoted.includes(email);
-      const alreadyVoted = bookData.upvoted.includes(email)
+      const alreadyVoted = bookData.upvoted.includes(email);
       console.log("ekdm shurute haal >", alreadyVoted);
       const updateDoc = alreadyVoted
         ? {
@@ -103,7 +103,50 @@ async function run() {
       });
     });
 
-   
+    // PATCH (add or update review)
+    app.patch("/review/:bookId", async (req, res) => {
+      const { bookId } = req.params;
+      const { email, name, text } = req.body;
+
+      const filter = { _id: new ObjectId(bookId), "reviews.email": email };
+      const updateIfExists = {
+        $set: { "reviews.$.text": text, "reviews.$.timestamp": new Date() },
+      };
+
+      const result = await booksCollection.updateOne(filter, updateIfExists);
+
+      if (result.modifiedCount === 0) {
+        await booksCollection.updateOne(
+          { _id: new ObjectId(bookId) },
+          {
+            $push: {
+              reviews: { email, name, text, timestamp: new Date() },
+            },
+          }
+        );
+      }
+
+      const updated = await booksCollection.findOne({
+        _id: new ObjectId(bookId),
+      });
+      res.send(updated);
+    });
+
+    // DELETE (remove a review)
+    app.delete("/review/:bookId", async (req, res) => {
+      const { bookId } = req.params;
+      const { email } = req.body;
+
+      await booksCollection.updateOne(
+        { _id: new ObjectId(bookId) },
+        { $pull: { reviews: { email } } }
+      );
+
+      const updated = await booksCollection.findOne({
+        _id: new ObjectId(bookId),
+      });
+      res.send(updated);
+    });
 
     // user collection
     app.get("/users", async (req, res) => {
