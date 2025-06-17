@@ -22,16 +22,15 @@ async function run() {
     const database = client.db("virtual-bookshelf");
     const booksCollection = database.collection("books");
     const usersCollection = database.collection("user");
-    
 
+    // GET all tasks (optional email filter)
     app.get("/books", async (req, res) => {
-      const result = await booksCollection.find().toArray();
+      const email = req.query.email;
+      const query = email ? { email } : {};
+      const result = await booksCollection.find(query).toArray();
       console.log(result);
       res.send(result);
     });
-
-  
-
     // save the boodata in db/ add book
     app.post("/add-book", async (req, res) => {
       const bookData = req.body;
@@ -73,24 +72,19 @@ async function run() {
     });
 
     // user collection
-    app.get('/users', async(req, res)=>{
+    app.get("/users", async (req, res) => {
       const result = await usersCollection.find().toArray();
-      res.send(result)
-    })
+      res.send(result);
+    });
 
     // save the user data
-     app.post("/users", async (req, res) => {
+    app.post("/users", async (req, res) => {
       const userProfile = req.body;
       console.log("New User:", userProfile);
       const result = await usersCollection.insertOne(userProfile);
       res.send(result);
     });
 
-    //  app.post("/users", async (req, res) => {
-    //   const userData = req.body;
-    //   const result = await usersCollection.insertOne(userData);
-    //   res.send(result);
-    // });
     // Send a ping to confirm a successful connection
 
     await client.db("admin").command({ ping: 1 });
@@ -98,8 +92,7 @@ async function run() {
       "Pinged your deployment. You successfully connected to MongoDB!"
     );
   } finally {
-    // Ensures that the client will close when you finish/error
-    // await client.close();
+    
   }
 }
 run().catch(console.dir);
