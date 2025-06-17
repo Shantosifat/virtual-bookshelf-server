@@ -103,7 +103,7 @@ async function run() {
       });
     });
 
-    // PATCH (add or update review)
+    // add or update review
     app.patch("/review/:bookId", async (req, res) => {
       const { bookId } = req.params;
       const { email, name, text } = req.body;
@@ -132,7 +132,7 @@ async function run() {
       res.send(updated);
     });
 
-    // DELETE (remove a review)
+    // remove a review
     app.delete("/review/:bookId", async (req, res) => {
       const { bookId } = req.params;
       const { email } = req.body;
@@ -147,6 +147,19 @@ async function run() {
       });
       res.send(updated);
     });
+    // reading tracker
+app.patch("/book-status/:id", async (req, res) => {
+  const { id } = req.params;
+  const { status } = req.body;
+
+  try {
+    const updated = await Book.findByIdAndUpdate(id, { status }, { new: true });
+    res.send(updated);
+  } catch (err) {
+    res.status(500).send({ error: "Failed to update status" });
+  }
+});
+
 
     // user collection
     app.get("/users", async (req, res) => {
